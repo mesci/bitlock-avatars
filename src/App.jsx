@@ -189,12 +189,39 @@ function App() {
       await loadAndDrawImage(bullState.glasses)
       await loadAndDrawImage(bullState.misc)
 
-      const link = document.createElement('a')
-      link.download = 'my-bitlock-bull.png'
-      link.href = tempCanvas.toDataURL('image/png', 1.0)
-      link.click()
+      const fallbackDownload = () => {
+        const link = document.createElement('a')
+        link.download = 'my-bitlock-bull.png'
+        link.href = tempCanvas.toDataURL('image/png', 1.0)
+        link.click()
+      }
+
+      // Modern browsers - let user choose save location
+      if ('showSaveFilePicker' in window) {
+        try {
+          const fileHandle = await window.showSaveFilePicker({
+            suggestedName: 'my-bitlock-bull.png',
+            types: [{
+              description: 'PNG images',
+              accept: { 'image/png': ['.png'] }
+            }]
+          })
+          
+          tempCanvas.toBlob(async (blob) => {
+            const writable = await fileHandle.createWritable()
+            await writable.write(blob)
+            await writable.close()
+          }, 'image/png', 1.0)
+        } catch (err) {
+          if (err.name !== 'AbortError') {
+            fallbackDownload()
+          }
+        }
+      } else {
+        fallbackDownload()
+      }
     } catch (error) {
-      console.error('Error during download:', error)
+      return
     }
   }
 
